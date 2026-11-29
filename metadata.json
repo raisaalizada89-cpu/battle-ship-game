@@ -1,0 +1,6 @@
+{
+  "name": "Collocation Battleship",
+  "description": "A touch-friendly English classroom Battleship game where two teams match definitions with bold collocations extracted from textbook pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
