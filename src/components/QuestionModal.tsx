@@ -1,8 +1,14 @@
 import React, { useEffect } from 'react';
+import confetti from 'canvas-confetti';
 import { CheckCircle2, Crosshair, XCircle } from 'lucide-react';
 import type { ActiveQuestion, TurnResolution } from '../types/game';
 import { formatCoord } from '../utils/battleship';
-import { ExplosionStarSvg, WaterSplashSvg } from './NavalArtwork';
+import {
+  FunnySplashAnimation,
+  PartialHitAnimation,
+  ShipSunkAnimation,
+  WrongSmileyAnimation,
+} from './ReactionAnimations';
 
 interface QuestionModalProps {
   question: ActiveQuestion;
@@ -26,15 +32,32 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
   onContinue,
 }) => {
   const coordText = formatCoord(question.targetCoord);
+  const isSunkHit = resolution?.status === 'correct_hit' && Boolean(resolution.sunkShip);
+
+  useEffect(() => {
+    if (!isSunkHit) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    void confetti({
+      particleCount: 55,
+      spread: 75,
+      origin: { y: 0.68 },
+      colors: ['#FACC15', '#34D399', '#22D3EE', '#FB7185', '#FFFFFF'],
+    });
+  }, [isSunkHit]);
 
   useEffect(() => {
     if (!resolution) return;
-    const delay = resolution.status === 'wrong' ? 2400 : 1700;
+    const delay =
+      resolution.status === 'wrong' || isSunkHit ? 2700 : 2100;
     const timer = window.setTimeout(() => {
       onContinue();
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [resolution, onContinue]);
+  }, [resolution, isSunkHit, onContinue]);
 
   return (
     <div
@@ -64,17 +87,21 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
           </div>
 
           <span className="text-sm font-semibold text-cyan-200">
-            Match the definition to fire
+            {question.mode === 'collocation_to_definition'
+              ? 'Match the collocation to fire'
+              : 'Match the definition to fire'}
           </span>
         </div>
 
-        {/* Definition Prompt */}
+        {/* Prompt Card */}
         <div className="bg-[#0B315C] border border-sky-300/35 rounded-2xl p-5 sm:p-7">
           <p className="text-xs sm:text-sm font-bold text-yellow-300 mb-2">
-            Definition
+            {question.mode === 'collocation_to_definition' ? 'Collocation' : 'Definition'}
           </p>
           <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-snug">
-            {question.word.definition}
+            {question.mode === 'collocation_to_definition'
+              ? question.word.collocation
+              : question.word.definition}
           </p>
         </div>
 
@@ -111,8 +138,16 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
                 <span className="w-10 h-10 rounded-xl bg-yellow-300 text-slate-950 flex items-center justify-center font-mono-num font-extrabold text-base shrink-0">
                   {OPTION_LABELS[idx]}
                 </span>
-                <span className="text-lg sm:text-xl font-bold leading-tight flex-1">
-                  {option.collocation}
+                <span
+                  className={`flex-1 leading-snug ${
+                    question.mode === 'collocation_to_definition'
+                      ? 'text-base sm:text-lg font-semibold'
+                      : 'text-lg sm:text-xl font-bold'
+                  }`}
+                >
+                  {question.mode === 'collocation_to_definition'
+                    ? option.definition
+                    : option.collocation}
                 </span>
 
                 {resolution && isCorrectOption && (
@@ -126,36 +161,49 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
           })}
         </div>
 
-        {/* Result Banner */}
+        {/* 4 Distinct Animated Result Banners */}
         {resolution && (
           <div
             className={`rounded-2xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row items-center justify-between gap-4 ${
-              resolution.status === 'correct_hit'
-                ? 'bg-rose-600/35 border-yellow-300 text-white'
-                : resolution.status === 'correct_miss'
-                  ? 'bg-cyan-600/35 border-cyan-300 text-white'
-                  : 'bg-amber-500/30 border-amber-300 text-white'
+              isSunkHit
+                ? 'bg-gradient-to-r from-rose-600/45 via-amber-500/35 to-emerald-500/35 border-yellow-300 text-white'
+                : resolution.status === 'correct_hit'
+                  ? 'bg-rose-600/40 border-orange-300 text-white'
+                  : resolution.status === 'correct_miss'
+                    ? 'bg-cyan-600/40 border-cyan-300 text-white'
+                    : 'bg-amber-500/30 border-yellow-300 text-white'
             }`}
           >
-            <div className="flex items-center gap-3.5 text-center sm:text-left">
-              {resolution.status === 'correct_hit' ? (
-                <ExplosionStarSvg sunk={Boolean(resolution.sunkShip)} className="w-11 h-11 shrink-0" />
+            <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+              {isSunkHit ? (
+                <ShipSunkAnimation />
+              ) : resolution.status === 'correct_hit' ? (
+                <PartialHitAnimation />
               ) : resolution.status === 'correct_miss' ? (
-                <WaterSplashSvg className="w-11 h-11 shrink-0" />
+                <FunnySplashAnimation />
               ) : (
-                <XCircle className="w-10 h-10 text-amber-200 shrink-0" />
+                <WrongSmileyAnimation />
               )}
 
               <div>
-                {resolution.status === 'correct_hit' && (
+                {isSunkHit && resolution.status === 'correct_hit' && resolution.sunkShip && (
                   <>
                     <p className="text-xl sm:text-2xl font-extrabold text-yellow-200">
-                      {resolution.sunkShip
-                        ? `SHIP SUNK! ${resolution.sunkShip.name} down!`
-                        : `BOOM! HIT at ${coordText}!`}
+                      SHIP DESTROYED! {resolution.sunkShip.name} sunk!
                     </p>
-                    <p className="text-sm sm:text-base text-white">
-                      +1 point · {activeTeamName} shoots again!
+                    <p className="text-sm sm:text-base text-white mt-0.5">
+                      Amazing shot (+1 pt) · {activeTeamName} shoots again!
+                    </p>
+                  </>
+                )}
+
+                {!isSunkHit && resolution.status === 'correct_hit' && (
+                  <>
+                    <p className="text-xl sm:text-2xl font-extrabold text-yellow-200">
+                      DIRECT HIT at {coordText}!
+                    </p>
+                    <p className="text-sm sm:text-base text-white mt-0.5">
+                      Great job (+1 pt) · {activeTeamName} shoots again!
                     </p>
                   </>
                 )}
@@ -163,9 +211,9 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
                 {resolution.status === 'correct_miss' && (
                   <>
                     <p className="text-xl sm:text-2xl font-extrabold text-cyan-100">
-                      Correct! Splash at {coordText} — MISS
+                      Correct, but SPLASH at {coordText}!
                     </p>
-                    <p className="text-sm sm:text-base text-white">
+                    <p className="text-sm sm:text-base text-white mt-0.5">
                       +1 point · Turn passes to {otherTeamName}
                     </p>
                   </>
@@ -173,10 +221,12 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
 
                 {resolution.status === 'wrong' && (
                   <>
-                    <p className="text-xl sm:text-2xl font-extrabold text-amber-100">
-                      Not quite — the answer is &ldquo;{resolution.correctWord.collocation}&rdquo;
+                    <p className="text-xl sm:text-2xl font-extrabold text-yellow-200">
+                      {question.mode === 'collocation_to_definition'
+                        ? `Whoops! It means “${resolution.correctWord.definition}”`
+                        : `Whoops! It was “${resolution.correctWord.collocation}”`}
                     </p>
-                    <p className="text-sm sm:text-base text-white">
+                    <p className="text-sm sm:text-base text-white mt-0.5">
                       {coordText} stays unfired · Turn passes to {otherTeamName}
                     </p>
                   </>

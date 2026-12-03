@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   Anchor,
+  BookOpen,
   Compass,
   Download,
   FilePlus2,
@@ -66,6 +67,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   const [pages, setPages] = useState<UploadedPage[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isWordModalOpen, setIsWordModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'info' | 'success' | 'error';
     text: string;
@@ -143,7 +145,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           type: 'error',
           text:
             data.error ||
-            'Could not read the uploaded pages. Please try clearer photos or add items manually below.',
+            'Could not read the uploaded pages. Please try clearer photos or open the Word List window to add items manually.',
         });
         return;
       }
@@ -152,7 +154,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       if (extracted.length === 0) {
         setStatusMessage({
           type: 'error',
-          text: 'No bold collocations were found on those pages. Check that the text is clear or add items manually below.',
+          text: 'No bold collocations were found on those pages. Check that the text is clear or open the Word List window to add items manually.',
         });
         return;
       }
@@ -171,7 +173,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     } catch {
       setStatusMessage({
         type: 'error',
-        text: 'Network error while reading the pages. Please check your connection or add items manually below.',
+        text: 'Network error while reading the pages. Please check your connection or open the Word List window to add items manually.',
       });
     } finally {
       setIsExtracting(false);
@@ -425,16 +427,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           )}
         </section>
 
-        {/* Step 2: Review & Edit Word List */}
-        <section className="bg-[#10437A] border border-sky-300/30 rounded-3xl p-6 space-y-5">
+        {/* Step 2: Word List Launcher (Collapsed behind button so list stays hidden until clicked) */}
+        <section className="bg-[#10437A] border border-sky-300/30 rounded-3xl p-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-white">2. Review & Edit Word List</h2>
-              <p className="text-sm text-sky-100 mt-1">
+              <h2 className="text-xl font-bold text-white">2. Word List</h2>
+              <p className="text-sm sm:text-base text-sky-100 mt-1">
                 <span className="font-mono-num font-bold text-yellow-300">{validWordCount}</span>{' '}
-                {validWordCount === 1 ? 'collocation' : 'collocations'} ready
+                {validWordCount === 1 ? 'collocation' : 'collocations'} loaded
                 <span className="mx-2 text-sky-300" aria-hidden="true">·</span>
-                <span>Minimum 4 needed to play</span>
+                <span>Click to view, edit, or add items</span>
               </p>
             </div>
 
@@ -449,7 +451,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               <button
                 type="button"
                 onClick={() => importInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-[#16589E] hover:bg-[#1D6AB8] border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-3.5 min-h-[52px] rounded-2xl bg-[#16589E] hover:bg-[#1D6AB8] border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-4 h-4 text-cyan-200" />
                 <span>Import Word List</span>
@@ -459,155 +461,22 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 type="button"
                 onClick={handleExportJson}
                 disabled={wordList.length === 0}
-                className="inline-flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-[#16589E] hover:bg-[#1D6AB8] disabled:opacity-45 border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-3.5 min-h-[52px] rounded-2xl bg-[#16589E] hover:bg-[#1D6AB8] disabled:opacity-45 border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <Download className="w-4 h-4 text-yellow-300" />
                 <span>Export Word List</span>
               </button>
 
-              {wordList.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleRemoveDuplicatesNow}
-                    className="inline-flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-[#16589E] hover:bg-[#1D6AB8] border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Remove Duplicates</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChangeWordList([]);
-                      setStatusMessage(null);
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-xl bg-[#16589E] hover:bg-rose-500 border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Clear List</span>
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Add Manual Item Form */}
-          <form
-            onSubmit={handleAddManualItem}
-            className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#0C3566] border border-sky-300/30 rounded-2xl p-4"
-          >
-            <div className="md:col-span-4">
-              <label htmlFor="new-collocation" className="block text-xs font-semibold text-sky-100 mb-1.5">
-                Collocation
-              </label>
-              <input
-                id="new-collocation"
-                type="text"
-                value={newCollocation}
-                onChange={(e) => setNewCollocation(e.target.value)}
-                placeholder="e.g. make a decision"
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#09284E] border border-sky-300/35 focus:border-cyan-300 focus:outline-none text-white placeholder-sky-300/50 text-base"
-              />
-            </div>
-            <div className="md:col-span-6">
-              <label htmlFor="new-definition" className="block text-xs font-semibold text-sky-100 mb-1.5">
-                Definition (do not include the collocation)
-              </label>
-              <input
-                id="new-definition"
-                type="text"
-                value={newDefinition}
-                onChange={(e) => setNewDefinition(e.target.value)}
-                placeholder="e.g. to choose one option after thinking carefully"
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#09284E] border border-sky-300/35 focus:border-cyan-300 focus:outline-none text-white placeholder-sky-300/50 text-base"
-              />
-            </div>
-            <div className="md:col-span-2 flex items-end">
               <button
-                type="submit"
-                disabled={!newCollocation.trim() || !newDefinition.trim()}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-300 hover:bg-cyan-200 disabled:bg-[#195394] disabled:text-sky-200/60 text-slate-950 font-bold text-sm transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                type="button"
+                onClick={() => setIsWordModalOpen(true)}
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 min-h-[52px] rounded-2xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-extrabold text-base transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
               >
-                <Plus className="w-5 h-5" />
-                <span>Add Item</span>
+                <BookOpen className="w-5 h-5" />
+                <span>Open Word List ({validWordCount})</span>
               </button>
             </div>
-          </form>
-
-          {/* Review Table */}
-          {wordList.length === 0 ? (
-            <div className="border-2 border-dashed border-sky-300/35 rounded-2xl p-8 text-center space-y-2 bg-[#0C3566]/50">
-              <FilePlus2 className="w-10 h-10 text-cyan-200 mx-auto" />
-              <p className="text-base font-semibold text-white">No collocations in the list yet</p>
-              <p className="text-sm text-sky-100 max-w-lg mx-auto">
-                Upload textbook pages above and click Extract Words, import a saved JSON word list, or add items manually using the form above.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto border border-sky-300/30 rounded-2xl">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#0C3566] border-b border-sky-300/25 text-xs font-semibold text-sky-100">
-                    <th className="py-3 px-4 w-14 text-center">#</th>
-                    <th className="py-3 px-4 w-1/3">Collocation</th>
-                    <th className="py-3 px-4">Definition</th>
-                    <th className="py-3 px-4 w-20 text-center">Remove</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sky-300/20">
-                  {wordList.map((item, idx) => {
-                    const hasSelfReference = definitionContainsCollocation(
-                      item.definition,
-                      item.collocation
-                    );
-                    return (
-                      <tr key={item.id} className="bg-[#0E3C70] hover:bg-[#134B8A] transition-colors">
-                        <td className="py-2.5 px-4 text-center font-mono-num text-sm text-cyan-200">
-                          {idx + 1}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="text"
-                            value={item.collocation}
-                            onChange={(e) => handleUpdateRow(item.id, 'collocation', e.target.value)}
-                            aria-label={`Collocation ${idx + 1}`}
-                            className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#09284E] border border-sky-300/30 focus:border-cyan-300 focus:outline-none text-white font-semibold text-sm sm:text-base"
-                          />
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="text"
-                            value={item.definition}
-                            onChange={(e) => handleUpdateRow(item.id, 'definition', e.target.value)}
-                            aria-label={`Definition ${idx + 1}`}
-                            className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#09284E] border focus:outline-none text-white text-sm sm:text-base ${
-                              hasSelfReference
-                                ? 'border-yellow-300 focus:border-yellow-200'
-                                : 'border-sky-300/30 focus:border-cyan-300'
-                            }`}
-                          />
-                          {hasSelfReference && (
-                            <p className="text-xs text-yellow-200 mt-1">
-                              Tip: Remove &ldquo;{item.collocation}&rdquo; from this definition so students aren&apos;t given the answer.
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRow(item.id)}
-                            aria-label={`Delete ${item.collocation || 'item'}`}
-                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#16589E] hover:bg-rose-500 text-sky-100 hover:text-white transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-5 h-5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          </div>
         </section>
 
         {/* Step 3: Team Names & Start Game */}
@@ -711,6 +580,190 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </div>
         </section>
       </main>
+
+      {/* Dedicated Word List Modal Window */}
+      {isWordModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#082447]/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="word-list-modal-title"
+        >
+          <div className="w-full max-w-5xl max-h-[90vh] bg-[#10437A] border-2 border-cyan-300/60 rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-[#0F427A] border-b border-sky-300/25 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 id="word-list-modal-title" className="text-xl sm:text-2xl font-bold text-white">
+                  Collocations &amp; Definitions
+                </h2>
+                <p className="text-sm text-sky-100 mt-0.5">
+                  <span className="font-mono-num font-bold text-yellow-300">{validWordCount}</span>{' '}
+                  {validWordCount === 1 ? 'collocation' : 'collocations'} ready
+                  <span className="mx-2 text-sky-300" aria-hidden="true">·</span>
+                  <span>Minimum 4 needed to play</span>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {wordList.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleRemoveDuplicatesNow}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#16589E] hover:bg-[#1D6AB8] border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Remove Duplicates</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeWordList([]);
+                        setStatusMessage(null);
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#16589E] hover:bg-rose-500 border border-sky-300/35 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Clear List</span>
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsWordModalOpen(false)}
+                  aria-label="Close Word List"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-extrabold text-sm transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Done</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+              {/* Add Manual Item Form */}
+              <form
+                onSubmit={handleAddManualItem}
+                className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#0C3566] border border-sky-300/30 rounded-2xl p-4"
+              >
+                <div className="md:col-span-4">
+                  <label htmlFor="new-collocation" className="block text-xs font-semibold text-sky-100 mb-1.5">
+                    Collocation
+                  </label>
+                  <input
+                    id="new-collocation"
+                    type="text"
+                    value={newCollocation}
+                    onChange={(e) => setNewCollocation(e.target.value)}
+                    placeholder="e.g. make a decision"
+                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#09284E] border border-sky-300/35 focus:border-cyan-300 focus:outline-none text-white placeholder-sky-300/50 text-base"
+                  />
+                </div>
+                <div className="md:col-span-6">
+                  <label htmlFor="new-definition" className="block text-xs font-semibold text-sky-100 mb-1.5">
+                    Definition (do not include the collocation)
+                  </label>
+                  <input
+                    id="new-definition"
+                    type="text"
+                    value={newDefinition}
+                    onChange={(e) => setNewDefinition(e.target.value)}
+                    placeholder="e.g. to choose one option after thinking carefully"
+                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#09284E] border border-sky-300/35 focus:border-cyan-300 focus:outline-none text-white placeholder-sky-300/50 text-base"
+                  />
+                </div>
+                <div className="md:col-span-2 flex items-end">
+                  <button
+                    type="submit"
+                    disabled={!newCollocation.trim() || !newDefinition.trim()}
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-300 hover:bg-cyan-200 disabled:bg-[#195394] disabled:text-sky-200/60 text-slate-950 font-bold text-sm transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span>Add Item</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Review Table */}
+              {wordList.length === 0 ? (
+                <div className="border-2 border-dashed border-sky-300/35 rounded-2xl p-8 text-center space-y-2 bg-[#0C3566]/50">
+                  <FilePlus2 className="w-10 h-10 text-cyan-200 mx-auto" />
+                  <p className="text-base font-semibold text-white">No collocations in the list yet</p>
+                  <p className="text-sm text-sky-100 max-w-lg mx-auto">
+                    Add items manually above, or close this window to upload textbook pages or import a saved JSON word list.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-sky-300/30 rounded-2xl">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#0C3566] border-b border-sky-300/25 text-xs font-semibold text-sky-100">
+                        <th className="py-3 px-4 w-14 text-center">#</th>
+                        <th className="py-3 px-4 w-1/3">Collocation</th>
+                        <th className="py-3 px-4">Definition</th>
+                        <th className="py-3 px-4 w-20 text-center">Remove</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-sky-300/20">
+                      {wordList.map((item, idx) => {
+                        const hasSelfReference = definitionContainsCollocation(
+                          item.definition,
+                          item.collocation
+                        );
+                        return (
+                          <tr key={item.id} className="bg-[#0E3C70] hover:bg-[#134B8A] transition-colors">
+                            <td className="py-2.5 px-4 text-center font-mono-num text-sm text-cyan-200">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <input
+                                type="text"
+                                value={item.collocation}
+                                onChange={(e) => handleUpdateRow(item.id, 'collocation', e.target.value)}
+                                aria-label={`Collocation ${idx + 1}`}
+                                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#09284E] border border-sky-300/30 focus:border-cyan-300 focus:outline-none text-white font-semibold text-sm sm:text-base"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <input
+                                type="text"
+                                value={item.definition}
+                                onChange={(e) => handleUpdateRow(item.id, 'definition', e.target.value)}
+                                aria-label={`Definition ${idx + 1}`}
+                                className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#09284E] border focus:outline-none text-white text-sm sm:text-base ${
+                                  hasSelfReference
+                                    ? 'border-yellow-300 focus:border-yellow-200'
+                                    : 'border-sky-300/30 focus:border-cyan-300'
+                                }`}
+                              />
+                              {hasSelfReference && (
+                                <p className="text-xs text-yellow-200 mt-1">
+                                  Tip: Remove &ldquo;{item.collocation}&rdquo; from this definition so students aren&apos;t given the answer.
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRow(item.id)}
+                                aria-label={`Delete ${item.collocation || 'item'}`}
+                                className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#16589E] hover:bg-rose-500 text-sky-100 hover:text-white transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

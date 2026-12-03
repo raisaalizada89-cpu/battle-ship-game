@@ -42,11 +42,14 @@ export interface TeamState {
   board: TeamBoard;
 }
 
+export type QuestionMode = 'definition_to_collocation' | 'collocation_to_definition';
+
 export interface ActiveQuestion {
   targetCoord: GridCoord;
   targetTeamId: 0 | 1;
   word: WordPair;
   options: WordPair[];
+  mode: QuestionMode;
 }
 
 export type TurnResolution =

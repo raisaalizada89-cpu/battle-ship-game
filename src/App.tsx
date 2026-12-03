@@ -148,11 +148,16 @@ export default function App() {
     resolvingContinueRef.current = false;
 
     const options = buildQuestionOptions(nextWord, activePool);
+    const mode =
+      Math.random() < 0.5
+        ? 'definition_to_collocation'
+        : 'collocation_to_definition';
     setActiveQuestion({
       targetCoord: coord,
       targetTeamId,
       word: nextWord,
       options,
+      mode,
     });
     setTurnResolution(null);
   };
